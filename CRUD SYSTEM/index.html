@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student CRUD - Black & Violet</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --card-bg: #121212;
+            --violet-main: #8a2be2;
+            --violet-dark: #4b0082;
+            --text-color: #ffffff;
+            --border-color: #333333;
+            /* Action Button Colors from your image */
+            --btn-view: #17a2b8;   /* Cyan */
+            --btn-edit: #28a745;   /* Green */
+            --btn-delete: #dc3545; /* Red */
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            padding-top: 50px;
+            margin: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(138, 43, 226, 0.3);
+        }
+
+        /* Header */
+        .header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h2 { margin: 0; font-size: 1.2rem; }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .btn-add { background-color: #007bff; } /* Blue as per image */
+        .btn-save { background-color: #007bff; margin-top: 10px; }
+        .btn-back { background-color: #dc3545; }
+
+        /* Action Buttons */
+        .action-btn {
+            padding: 5px 10px;
+            margin: 2px;
+            border: none;
+            border-radius: 3px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .view-btn { background-color: var(--btn-view); }
+        .edit-btn { background-color: var(--btn-edit); }
+        .delete-btn { background-color: var(--btn-delete); }
+
+        /* Table Styling */
+        .content { padding: 20px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th {
+            text-align: left;
+            background-color: #1a1a1a;
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        td {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            font-size: 14px;
+        }
+        tr:nth-child(even) { background-color: #181818; }
+
+        /* Form Styling */
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #ccc;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            background-color: #000;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: white;
+            box-sizing: border-box;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--violet-main);
+        }
+
+        .hidden { display: none; }
+        .no-record { text-align: center; color: #777; padding: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <h2 id="page-title">Student Details</h2>
+            <div id="header-action">
+                <button class="btn btn-add" onclick="showForm('add')">Add Students</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TABLE VIEW -->
+            <div id="table-view">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Course</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-data">
+                        <!-- Rows will appear here -->
+                    </tbody>
+                </table>
+                <div id="no-record-msg" class="no-record">No Record Found</div>
+            </div>
+
+            <!-- FORM VIEW -->
+            <div id="form-view" class="hidden">
+                <div class="form-group">
+                    <label>Student Name</label>
+                    <input type="text" id="name">
+                </div>
+                <div class="form-group">
+                    <label>Student Email</label>
+                    <input type="email" id="email">
+                </div>
+                <div class="form-group">
+                    <label>Student Phone</label>
+                    <input type="text" id="phone">
+                </div>
+                <div class="form-group">
+                    <label>Student Course</label>
+                    <input type="text" id="course">
+                </div>
+                <button id="save-btn" class="btn btn-save" onclick="handleSave()">Save Student</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Store
+        let students = JSON.parse(localStorage.getItem('studentDB')) || [];
+        let editIndex = null;
+
+        // Initialize table on load
+        renderTable();
+
+        function renderTable() {
+            const tbody = document.getElementById('student-data');
+            const noRecord = document.getElementById('no-record-msg');
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                noRecord.classList.remove('hidden');
+            } else {
+                noRecord.classList.add('hidden');
+                students.forEach((student, index) => {
+                    const row = `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td>${student.name}</td>
+                            <td>${student.email}</td>
+                            <td>${student.phone}</td>
+                            <td>${student.course}</td>
+                            <td>
+                                <button class="action-btn view-btn" onclick="showDetails(${index})">View</button>
+                                <button class="action-btn edit-btn" onclick="showForm('edit', ${index})">Edit</button>
+                                <button class="action-btn delete-btn" onclick="deleteStudent(${index})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+        }
+
+        function showForm(mode, index = null) {
+            document.getElementById('table-view').classList.add('hidden');
+            document.getElementById('form-view').classList.remove('hidden');
+            document.getElementById('save-btn').classList.remove('hidden');
+            
+            // Set Header to "BACK" button
+            document.getElementById('header-action').innerHTML = `<button class="btn btn-back" onclick="closeForm()">BACK</button>`;
+
+            if (mode === 'add') {
+                document.getElementById('page-title').innerText = "Student Add";
+                clearInputs(false);
+                editIndex = null;
+            } else if (mode === 'edit') {
+                document.getElementById('page-title').innerText = "Student Edit";
+                fillInputs(index, false);
+                editIndex = index;
+            }
+        }
+
+        function showDetails(index) {
+            showForm('view');
+            document.getElementById('page-title').innerText = "Student View Details";
+            fillInputs(index, true);
+            document.getElementById('save-btn').classList.add('hidden');
+        }
+
+        function closeForm() {
+            document.getElementById('table-view').classList.remove('hidden');
+            document.getElementById('form-view').classList.add('hidden');
+            document.getElementById('page-title').innerText = "Student Details";
+            document.getElementById('header-action').innerHTML = `<button class="btn btn-add" onclick="showForm('add')">Add Students</button>`;
+            renderTable();
+        }
+
+        function handleSave() {
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const course = document.getElementById('course').value;
+
+            if (!name || !email) return alert("Name and Email are required!");
+
+            const studentObj = { name, email, phone, course };
+
+            if (editIndex === null) {
+                // Create
+                students.push(studentObj);
+            } else {
+                // Update
+                students[editIndex] = studentObj;
+            }
+
+            localStorage.setItem('studentDB', JSON.stringify(students));
+            closeForm(); // This takes you back to the list
+        }
+
+        function deleteStudent(index) {
+            if (confirm("Are you sure you want to delete this student?")) {
+                students.splice(index, 1);
+                localStorage.setItem('studentDB', JSON.stringify(students));
+                renderTable();
+            }
+        }
+
+        function clearInputs(disabled) {
+            ['name', 'email', 'phone', 'course'].forEach(id => {
+                const el = document.getElementById(id);
+                el.value = '';
+                el.disabled = disabled;
+            });
+        }
+
+        function fillInputs(index, disabled) {
+            const s = students[index];
+            document.getElementById('name').value = s.name;
+            document.getElementById('email').value = s.email;
+            document.getElementById('phone').value = s.phone;
+            document.getElementById('course').value = s.course;
+            ['name', 'email', 'phone', 'course'].forEach(id => document.getElementById(id).disabled = disabled);
+        }
+    </script>
+</body>
+</html>
